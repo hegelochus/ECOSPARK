@@ -14,6 +14,10 @@ import streamlit as st
 from PIL import Image, ImageOps
 from supabase import create_client
 
+from content import (BOOK_PRICE, BUNDLE_PRICE, CHALLENGES, DIARY_COVER, DIARY_FACTS, DIARY_INTRO,
+                     DIARY_PRICE, DIARY_SAMPLE, DIARY_SAMPLE_CAPTION, DIARY_TAGLINE, DIARY_TITLE,
+                     GUARDIANS, VOTE_URL)
+
 st.set_page_config(page_title="EcoSpark – Чувари на природата", page_icon="🌱")
 
 
@@ -29,49 +33,9 @@ TERMS_VERSION = "2026-11-18"  # change this to make every user accept the terms 
 BUCKET = "post-images"
 MAX_IMAGES, MAX_MB = 3, 5
 ORDER_EMAIL = str(secret("ORDER_EMAIL", ADMIN_EMAIL)).strip()
-VOTE_URL = "https://milioner.mk/vote/0e0087f6-bea0-47dd-93e5-4c7e167b1841"
-QR_PATH = Path(__file__).parent / "assets" / "vote-qr.png"
-BOOK_PRICE, BUNDLE_PRICE = 200, 1200
-
-CHALLENGES = [
-    ("🌳", "Дарко – Чувари на дрвјата", [
-        "Засади семе или мало растение со помош на возрасен.",
-        "Собери паднати листови и направи мала природна слика.",
-        "Направи цртеж на дрво што би сакал да го заштитиш."]),
-    ("🐧", "Пако – Пријатели на поладната планета", [
-        "Исклучи светло кога ја напушташ просторијата.",
-        "Помини еден ден без непотребно користење електрични уреди.",
-        "Прашај ги родителите како можеме да штедиме енергија дома."]),
-    ("🌼", "Ирис – Пријатели на цветовите и инсектите", [
-        "Засади цвет што привлекува пчели и пеперутки.",
-        "Набљудувај пеперутка или пчела без да ја допираш.",
-        "Дознај зошто пчелите се важни за природата."]),
-    ("🐘", "Ела – Секоја капка вода е важна", [
-        "Затвори ја чешмата додека ги четкаш забите.",
-        "Провери дали некоја чешма дома капе.",
-        "Собери дождовница со помош на возрасен за наводнување растенија."]),
-    ("🐬", "Димче – Чисти води, тивок океан", [
-        "Употреби шише за вода што може повторно да се користи.",
-        "Собери пет парчиња отпад во парк или двор, со ракавици и надзор од возрасен.",
-        "Нацртај чисто море и море загадено со отпад и објасни ја разликата."]),
-    ("🦅", "Гордан – Пријатели на птиците и животните", [
-        "Набљудувај птици од безбедно растојание.",
-        "Постави плиток сад со чиста вода за птици, со помош на возрасен, и редовно чисти го.",
-        "Научи да препознаваш три птици од твојата околина."]),
-    ("♻️", "Заеднички предизвици на сите јунаци", [
-        "**Ден без пластична кеса** – користи платнена торба со родител.",
-        "**Играчка со втора шанса** – поправи или преуреди стара играчка со помош на возрасен.",
-        "**Мојот еко-дневник** – седум дена бележи една добра работа што си ја направил за природата."]),
-]
-
-CHARACTERS = [
-    ("🌳", "Дарко", "уништувањето на шумата"),
-    ("🐧", "Пако", "промените во ледената средина"),
-    ("🐘", "Ела", "недостигот од вода"),
-    ("🐬", "Димче", "подводната бучава"),
-    ("🦅", "Гордан", "промените во воздушните струења"),
-    ("🌸", "Ирис", "нарушувањето на природниот циклус на цветање"),
-]
+BASE = Path(__file__).parent
+QR_PATH = BASE / "assets" / "vote-qr.png"
+CHARACTERS = [(g["emoji"], g["name"], g["topic"]) for g in GUARDIANS]
 
 TERMS_MD = f"""
 **Верзија {TERMS_VERSION}**
@@ -301,9 +265,9 @@ def page_who():
         "Шест животински и растителни ликови ги раскажуваат последиците од климатските промени "
         "и загадувањето, а секоја сликовница завршува со практичен Еко-предизвик."
     )
-    cols = st.columns(3)
-    for i, (emoji, name, _) in enumerate(CHARACTERS):
-        cols[i % 3].markdown(f"### {emoji} {name}")
+    for row in range(0, len(GUARDIANS), 3):
+        for col, g in zip(st.columns(3), GUARDIANS[row:row + 3]):
+            col.image(str(BASE / g["image"]), caption=g["name"], use_container_width=True)
     with st.container(border=True):
         c1, c2 = st.columns([1, 2], vertical_alignment="center")
         if QR_PATH.exists():
@@ -321,6 +285,12 @@ def page_who():
         "секојдневните избори. Нашата цел не е да ги исплашиме децата, туку да развиеме "
         "емпатија, еколошка свест и чувство дека се дел од решението."
     )
+    st.header("Запознај ги Чуварите на природата")
+    st.write("Гледај ја приказната на секој чувар:")
+    for tab, g in zip(st.tabs([g["name"] for g in GUARDIANS]), GUARDIANS):
+        with tab:
+            st.subheader(g["title"])
+            st.video(g["video"])
     st.header("Нашиот пристап")
     a, b, c = st.columns(3)
     a.markdown("**Почувствуј**\n\nДетето добива лик со кој се поврзува и го доживува неговиот страв, жед или загриженост.")
@@ -338,16 +308,22 @@ def page_products():
     st.write("Шест сликовници, шест еколошки проблеми, шест ликови. Секоја завршува со Еко-предизвик.")
     for i in range(0, 6, 3):
         cols = st.columns(3)
-        for col, (emoji, name, topic) in zip(cols, CHARACTERS[i:i + 3]):
+        for col, g in zip(cols, GUARDIANS[i:i + 3]):
             with col.container(border=True):
-                st.markdown(f"## {emoji}")
-                st.markdown(f"**{name}**")
-                st.caption(f"Приказна за {topic}.")
+                st.image(str(BASE / g["image"]), use_container_width=True)
+                st.markdown(f"**{g['title']}**")
+                st.caption(f"Приказна за {g['topic']}.")
     st.header("Цени")
     c1, c2 = st.columns(2)
-    c1.metric("Една сликовница", "200 денари")
-    c2.metric("Комплет од шест", "1.200 денари")
+    c1.metric("Една сликовница", f"{BOOK_PRICE} денари")
+    c2.metric("Комплет од шест", f"{BUNDLE_PRICE:,} денари".replace(",", "."))
     st.write("Во комплетот: специјално изработена EcoSpark боенка гратис.")
+    with st.container(border=True):
+        d1, d2 = st.columns([1, 2], vertical_alignment="center")
+        d1.image(str(BASE / DIARY_COVER), use_container_width=True)
+        d2.subheader(f"📓 {DIARY_TITLE}")
+        d2.write(DIARY_TAGLINE + ". Повеќе информации има на страницата „Еко предизвици“.")
+        d2.metric("Цена", f"{DIARY_PRICE} денари")
     st.caption("Предложени цени. Конечните цени ќе се утврдат по понудите од печатниците.")
     st.header("Каде ќе се продава")
     st.markdown(
@@ -356,6 +332,21 @@ def page_products():
         "- **Градинки и училишта:** дополнителен материјал за еколошко образование.\n"
         "- **Компании:** едукативни новогодишни подароци; количински цени за поголеми нарачки."
     )
+
+
+def diary_section():
+    st.header(f"📓 {DIARY_TITLE}")
+    st.subheader(DIARY_TAGLINE)
+    c1, c2 = st.columns([1, 1])
+    c1.image(str(BASE / DIARY_COVER), use_container_width=True)
+    with c2:
+        st.write(DIARY_INTRO)
+        st.metric("Цена", f"{DIARY_PRICE} денари")
+        st.markdown("Можете да го нарачате на страницата **Нарачај**, посебно или заедно со сликовниците.")
+    st.markdown("**Што има во дневникот:**")
+    for f in DIARY_FACTS:
+        st.markdown(f"- {f}")
+    st.image(str(BASE / DIARY_SAMPLE), caption=DIARY_SAMPLE_CAPTION, width=300)
 
 
 def page_challenges():
@@ -374,6 +365,8 @@ def page_challenges():
     st.caption("Безбедност: родителот ја потврдува завршената активност, а предизвиците се изведуваат "
                "со возрасен кога е потребно. Имиња и фотографии на деца се објавуваат само со изречна "
                "согласност од родителите; може да користите прекар.")
+    st.divider()
+    diary_section()
     st.divider()
     st.header("Заедница на чувари")
 
@@ -534,8 +527,11 @@ def page_order():
         chosen = [labels[p] for p in picked]
         if len(chosen) == 6:
             st.info("Ги избравте сите шест! Изберете „Комплет“ за да добиете и боенка гратис.")
-    qty = st.number_input("Количина", min_value=1, max_value=10, value=1, key="order_qty")
-    total = (BUNDLE_PRICE if bundle else BOOK_PRICE * len(chosen)) * qty
+    diary = st.checkbox(f"📓 Додај „{DIARY_TITLE}“ (+{DIARY_PRICE} ден)", key="order_diary")
+    qty = st.number_input("Количина", min_value=1, max_value=10, value=1, key="order_qty",
+                          help="Колку пати да се нарача избраното.")
+    per_set = (BUNDLE_PRICE if bundle else BOOK_PRICE * len(chosen)) + (DIARY_PRICE if diary else 0)
+    total = per_set * qty
     st.metric("Вкупно", f"{total:,} денари".replace(",", "."))
 
     with st.form("order_form", clear_on_submit=True):
@@ -549,8 +545,8 @@ def page_order():
     if not go:
         return
     digits = re.sub(r"\D", "", phone)
-    if not chosen:
-        st.error("Изберете барем една сликовница.")
+    if not chosen and not diary:
+        st.error("Изберете барем една сликовница или дневник.")
     elif len(name.strip().split()) < 2:
         st.error("Внесете име и презиме.")
     elif len(address.strip()) < 8:
@@ -565,7 +561,8 @@ def page_order():
         u = current()
         order = {
             "full_name": name.strip(), "address": address.strip(), "phone": phone.strip(),
-            "items": ", ".join(chosen) + (" (комплет + боенка)" if bundle else ""),
+            "items": (", ".join(chosen) + (" (комплет + боенка)" if bundle else ""))
+                     + ((" + " if chosen else "") + DIARY_TITLE if diary else ""),
             "is_bundle": bundle, "quantity": int(qty), "total_mkd": int(total),
             "user_email": u["email"] if u else None,
         }
